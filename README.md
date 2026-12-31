@@ -73,4 +73,6 @@ Full audited tables are included in:
 
 ## License
 
-Specifications, documentation, schemas, and benchmark summaries in this preview repository are licensed under the **Apache License 2.0** (`LICENSE`). Any future RTL or binary releases will carry their own explicit license terms.
+Specifications, documentation, schemas, and benchmark summaries in this preview repository are licensed under **CC BY-NC 4.0** (Attribution-NonCommercial 4.0 International, see [`LICENSE`](LICENSE)). **Commercial use is strictly prohibited without prior written permission.**
+
+本仓库内容采用 **CC BY-NC 4.0（署名-非商业性使用 4.0 国际许可协议）**，仅限个人学习、学术研究与非商业交流；**未经作者书面许可，严禁用于任何商业目的。** 如需商业授权或产学研合作，请通过 GitHub Issue 联系。
