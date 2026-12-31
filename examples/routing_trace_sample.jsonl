@@ -1,0 +1,4 @@
+{"step_id": 1, "ts_ms": 0.0, "src_region": "brainstem", "dst_region": "thalamus", "active_tile_mask": "0b000001", "payload_bytes": 64, "latency_budget_ms": 5.0}
+{"step_id": 2, "ts_ms": 18.4, "src_region": "thalamus", "dst_region": "vision_fast", "active_tile_mask": "0b000010", "payload_bytes": 1024, "latency_budget_ms": 30.0}
+{"step_id": 3, "ts_ms": 124.9, "src_region": "thalamus", "dst_region": "action_expert", "active_tile_mask": "0b000100", "payload_bytes": 512, "latency_budget_ms": 50.0}
+{"step_id": 4, "ts_ms": 842.0, "src_region": "thalamus", "dst_region": "cortex_large", "active_tile_mask": "0b001111", "payload_bytes": 4096, "latency_budget_ms": 80.0}

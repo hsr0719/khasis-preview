@@ -1,0 +1,14 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets & local configs
+.env
+*.local.*
+*.key
+*.pem
+id_ed25519*
+id_rsa*
