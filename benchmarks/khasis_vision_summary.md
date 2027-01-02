@@ -1,6 +1,6 @@
 # Khasis-Vision Benchmark & Full-Network 0-LSB Sign-Off Summary
 
-> **Updated**: 2027-01-02  
+> **Updated**: 2027-01-03  
 > **Scope**: Hardware-native ultra-tiny QAT vision expert evaluated on synthetic multi-vendor BIOS/stress UI images (6 motherboard vendors, 66 unique BIOS labels) with MJPEG compression artifacts (q=32–85), scaling jitter, color drift, and blur.
 
 ---
@@ -55,3 +55,26 @@ Verified on an x86-64 workstation using `iverilog -g2001` / `vvp` with **end-to-
 | **Model Weights (INT4 BRAM)** | 64.92 KB | ~25% | ~10.6% | 64.92 KB | ~25% | ~10.6% |
 
 > **Note**: Real camera/KVM frame capture fine-tuning is planned during physical FPGA bring-up.
+
+---
+
+## 4. `Khasis-Vision-Edge` (Tier 2 · `2.96M` Params) Pure-CPU `ORT 1.32.0` Benchmarks
+
+Tier-2 edge vision stack: **`0.78M`-param Detector + `2.18M`-param OCR = `2.96M` parameters**, retaining the hardware-aligned design genes: **8-channel alignment**, **DSConv / ReLU6**, and **PoT W4A8** quantization. Measured on pure CPU with `ONNX Runtime 1.32.0` (`4` intra-op threads, `B=1` unless noted), **Static QDQ INT8**:
+
+### 4.1 Per-Host Results
+
+| Host CPU (`4T`) | Workload / Precision | Detector (`320×576`, B=1) | OCR (`32×256`, B=1 / B=4) | Single-Frame E2E (`Det + 4×OCR`) | 1080p 60-Frame Dirty-Rect Effective Mean | QDQ INT8 Speedup |
+| :--- | :--- | ---: | ---: | ---: | :--- | :---: |
+| **Laptop CPU** | **Static QDQ INT8** | **`3.67 ms`** (`272.8 FPS`) | **`0.41 / 1.24 ms`** | **`4.91 ms`** | **`5.83 ms`** (frame-diff mean `1.99 ms`, `90%` skipped) | **`2.48×`** vs. `12.18 ms` FP32 E2E |
+| Laptop CPU | FP32 | — | — | `12.18 ms` | — | baseline |
+| **Desktop `i5-13600KF`** | **Static QDQ INT8** | **`9.94 ms`** (`100.6 FPS`) | **`1.04 / 3.35 ms`** | **`13.29 ms`** | **`7.08 ms`** (frame-diff mean `1.82 ms`, `90%` skipped) | **`1.64×`** vs. `21.76 ms` FP32 E2E |
+| Desktop `i5-13600KF` | FP32 | — | — | `21.76 ms` | — | baseline |
+
+* **Desktop Context**: `i5-13600KF` numbers were collected during foreground interactive use with background workloads **not cleared**; they are reported as-is without quiet-window isolation.
+* **Dirty-Rect Protocol**: 1080p 60-frame sequence effective mean includes per-frame 4×-stride `uint8` delta computation (frame-diff mean above); static frames skip both Detector and OCR (`90%` skipped).
+
+### 4.2 Critical Engineering Finding: Static QDQ Only for Tiny DSConv
+
+* **Required Path**: `quant_pre_process + quantize_static (QDQ INT8)`.
+* **Prohibited Path**: Never apply `quantize_dynamic` to lightweight depthwise-separable convolutions. Runtime `DynamicQuantizeLinear` overhead makes execution **`10×–14×` slower** on these tiny layers despite nominal INT8 weights.

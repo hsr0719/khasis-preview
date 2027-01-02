@@ -1,6 +1,6 @@
 # Khasis `Screen DOM` v0.5 Pure-Text Protocol & MCP Tool Contract (Preview)
 
-> **Status**: `v0.5-preview` (2027-01-02 · Public Schema & Interface Specification)  
+> **Status**: `v0.5-preview` (2027-01-03 · Public Schema & Interface Specification)  
 > **Goal**: Replace continuous screenshot uploads (`1–2 FPS` cloud VLM loops) with a deterministic, zero-visual-token pure-text UI skeleton + incremental diff protocol usable by any text-only AI Agent over MCP stdio or CLI.
 
 ---
@@ -79,4 +79,58 @@ Measured with a pure-standard-library valid `1920×1080` 8-bit RGB UI-style PNG 
 | Anthropic Claude (scaled ≤1568 px; raw `2,765`) | `1,843` (`2,765`) | `110,580` (`165,900`) | `0.67%` | **`99.33%`** |
 | Google Gemini (`768×768` tiling) | `1,548` | `92,880` | `0.79%` | **`99.21%`** |
 
-> **Disclaimer**: Visual token counts are proxy calculations from public provider formulas for fixed-resolution 1080p streams, not live paid API billing logs.
+> **Disclaimer**: Visual token counts are **Public Billing Formula Proxies** calculated from published provider pricing/tiling formulas for fixed-resolution 1080p streams, **not live paid API billing measurements**.
+
+---
+
+## 5. `WindowsLiveScreenBackend` Safety Boundary & Plug-and-Play Integration
+
+### 5.1 Runtime & Dependency Boundary
+* **Pure-CPU ONNX Runtime, Zero `torch`**: The live backend depends only on `onnxruntime` + `numpy` for inference and optional `mss` for screen capture. PyTorch is neither required nor imported at runtime.
+* **Hardware-Aligned Model Genes**: Uses the Tier-2 `Khasis-Vision-Edge` stack (8-channel alignment, DSConv/ReLU6, PoT W4A8) served through static QDQ INT8 ONNX models.
+
+### 5.2 Safe-by-Default Execution (`--dry-run` vs. `--live`)
+* **Default `--dry-run`**: Launches in a non-actuating safety mode. All tool calls, coordinate checks, and planned HID actions are evaluated and returned, but no OS input is injected.
+* **Explicit `--live`**: Only when the operator explicitly passes `--live` does the backend enable real input injection using pure `ctypes` Win32 `SendInput` (no additional driver dependency).
+
+### 5.3 Global Kill-Switch & Guardrails
+* **Global Kill-Switch**:
+  * Key chord: `Ctrl+Shift+Esc` or the `Pause` key immediately disarms the backend.
+  * Mouse-corner circuit breaker: moving the pointer into the top-left `(0..4, 0..4)` pixel corner immediately trips the kill-switch.
+* **Coordinate Fence (`safe_rect`)**: Every click/type coordinate must fall within the configured `safe_rect`; out-of-bounds, non-finite, or unparsed coordinates are rejected (`OUT_OF_BOUNDS`).
+* **Throttle**: HID actions are rate-limited to a minimum `50 ms` interval between injected events.
+* **OS High-Risk Hotkey Hard Lock**: `CTRL+ALT+DEL`, `ALT+F4`, and `WIN+L` are blocked by default (`OS_HOTKEY_BLOCKED`) even when `confirm_risk=true` is supplied, unless explicitly unlocked with `--allow-os-hotkeys`.
+* **Fail-Closed Inheritance**: All schema-level Fail-Closed protections (confidence `< 0.98`, high-risk voltage/BIOS nodes, `STALE_REV`, `NEED_CONFIRM`, `TEXT_TOO_LONG`) remain enforced end-to-end in the live backend.
+
+### 5.4 Generic MCP Configuration (Antigravity / WorkBuddy)
+Use **relative paths only**; never embed machine-specific absolute paths in shared configs:
+
+```json
+{
+  "mcpServers": {
+    "khasis-screen-dom": {
+      "command": "python",
+      "args": ["./win_live_backend.py", "--dry-run", "serve"]
+    }
+  }
+}
+```
+
+To actuate input, explicitly switch `--dry-run` to `--live` and add `["--safe-rect", "0,0,1920,1080"]`.
+
+### 5.5 CLI Integration Examples
+
+```bash
+# Inspect available commands and safety options (no input injected)
+python ./win_live_backend.py --help
+
+# Safe dry-run smoke & one-shot diff (default)
+python ./win_live_backend.py --dry-run smoke
+python ./win_live_backend.py --dry-run diff --since-rev 0 --fmt compact
+
+# Explicit live MCP session with coordinate fencing
+python ./win_live_backend.py --live --safe-rect 0,0,1920,1080 serve
+```
+
+* Relative script paths are shown for portability; resolve them from the repository root of your local checkout.
+* Keep `--dry-run` for development, CI, and schema tests. Use `--live` only on an interactive desktop you control, and verify the global kill-switch before automation starts.
