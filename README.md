@@ -1,7 +1,7 @@
 # Khasis · Non-Von Neumann Digital Near-Memory Architecture (Public Preview)
 
-> **Status**: `v0.1-preview` (Specification, Benchmarks & Public Schema)  
-> **Scope of This Release**: Early timestamped public preview containing architecture specifications, the transport-agnostic `v0.1` binary bridge protocol, cross-region routing trace schema, and reproducible benchmark summaries. **Core RTL routing/scheduling internals and unreleased Chiplet fabric details remain private until the arXiv technical report / v1.0 release.**
+> **Status**: `v0.2-preview` (2027-01-02 · Specification, Commercial EDA Sign-Off & Cross-Platform Benchmarks)  
+> **Scope of This Release**: Timestamped public preview containing architecture specifications, the transport-agnostic `v0.1` binary bridge protocol, `v0.5` pure-text `Screen DOM` MCP schema, cross-region routing trace schema, and audited pre-board hardware/platform benchmark summaries. **Core RTL routing/scheduling internals and unreleased Chiplet fabric details remain private until the arXiv technical report / v1.0 release.**
 
 [中文简介](#中文简介)
 
@@ -9,22 +9,22 @@
 
 ## Why Khasis?
 
-Modern continuous-stream GUI agents (e.g., cloud VLM agents and 35B+ software-based multi-brain stacks) face four fundamental physical bottlenecks:
-1. **Token / Cloud Cost Wall**: Streaming screenshots continuously consumes huge visual token budgets or relies on temporary free API promos while sending desktop contents to the cloud.
+Modern continuous-stream GUI agents (e.g., cloud VLM agents and large software-based multi-model stacks) face four fundamental physical bottlenecks:
+1. **Token / Cloud Cost Wall**: Streaming screenshots continuously consumes huge visual token budgets while sending desktop contents to the cloud.
 2. **Latency Wall**: Cloud round-trips sit around `1,000–3,000 ms`, unusable for real-time reflexes or deterministic control loops.
 3. **OS Blind Spots**: Software agents lose sight and control during BIOS/UEFI, memory training, BSODs, OS reinstalls, or strict anti-cheat environments.
-4. **Energy / Memory Wall**: General-purpose CPUs/GPUs waste most energy moving weights between off-chip DRAM and compute units, even during `Batch=1` sparse workloads where 95% of time is idle.
+4. **Energy / Memory Wall**: General-purpose CPUs/GPUs waste most energy moving weights and idling on `Batch=1` sparse workloads where >95% of peak compute sits unused.
 
 **Khasis** takes a **standard digital CMOS near-memory / digital CIM (PNM)** approach (100% compatible with standard digital EDA tools: `iverilog`, `yosys`, Vivado, Quartus — avoiding analog RRAM/Flash noise and SPICE-only flows):
-- **Heterogeneous Region-Level Tile Fabric**: Flexible assembly of asymmetric compute/SRAM tiles with standard register-level Clock Enable (`CE`) sleep gating and event-driven `Valid/Ready` + Credit backpressure.
-- **Zero-Token Physical Eye-Hand Peripheral (Planned v0.1–v1.0)**: Low-cost entry SoC FPGA (e.g., Zynq-7010/7020) acts purely as a **video-to-DOM translator & USB HID actuator** for any text-only AI Agent (via MCP/CLI), keeping **0 visual tokens**, **~2–5W standby power**, and **100% BIOS-to-desktop visibility**.
+- **Heterogeneous Region-Level Tile Fabric**: Flexible assembly of asymmetric compute/SRAM tiles with register-level Clock Enable (`CE`) sleep gating, physical operand isolation, and event-driven `Valid/Ready` + Credit backpressure.
+- **Zero-Token Physical Eye-Hand Peripheral (`v0.1 → v0.5 → v1.0`)**: Low-cost entry SoC FPGA acts purely as a **video-to-DOM translator & USB HID actuator** for any text-only AI Agent (via MCP/CLI), targeting **0 visual tokens**, **~2–5W standby power**, and **100% BIOS-to-desktop visibility**.
 - **Long-Term North Star**: Converge toward biological-brain-class **<= 20W** embodied efficiency with on-chip local plasticity (`WEIGHT_PATCH` interface reserved).
 
 ---
 
-## Verified Preview Benchmarks (Up to 2026-12-31)
+## Verified Preview Benchmarks (Updated 2027-01-02)
 
-### 1. `Khasis-Vision` Ultra-Tiny Hardware-Native QAT Vision Expert (Colab Tesla T4)
+### 1. `Khasis-Vision` Full-Network 0-LSB Sign-Off (33/33 Layers)
 Trained purely on **8-aligned Depthwise+Pointwise Conv** blocks (`ReLU6`, BN-folded, Power-of-Two W4A8 QAT — no floating-point `LayerNorm`/`GELU`/`Softmax`) using multi-vendor BIOS/stress UI synthetic data with MJPEG compression artifacts (q=32–85), scaling jitter, color drift, and blur:
 
 | Version | Params (L1+L2) | INT4 BRAM | L1 State Acc | L2 Char Acc (W4A8) | L2 Exact Match |
@@ -33,33 +33,45 @@ Trained purely on **8-aligned Depthwise+Pointwise Conv** blocks (`ReLU6`, BN-fol
 | v2 | 132,957 | 64.92 KB | 100.00% | 95.49% | 70.50% |
 | **v3** | **132,957** | **64.92 KB** | **100.00%** | **99.46%** | **95.42%** |
 
-* **0-LSB Bit-Exact Verification (`Icarus Verilog`)**: 28/28 Python integer reference layers match; full `DSConvBlock` (DW 3×3 + PW 1×1) passes **5,120/5,120** elements with **`max_abs_lsb = 0`** and **58.38% / 61.16% zero-skip rate**.
-* **Safety Gate**: Low-confidence predictions (`< 0.98`) or high-risk voltage keywords (`VDD`/`VDDQ`/`VPP`/`VCCSA`/`VSOC`/`Voltage`) fall back to secondary local OCR verification (Fail-Closed).
+* **Full-Network End-to-End 0-LSB Sign-Off (`Icarus Verilog 14.0`)**: **33/33 layers** (L1 19 stages + L2 14 stages, ping-pong chained without resetting to golden vectors) pass **243,883 / 243,883** checked output elements with **`0` mismatches** and **`max_abs_lsb = 0`**, achieving **60.92%** unpadded real-MAC zero-skip rate (`L1 ≈ 0.83 ms`, `L2 ≈ 2.15 ms` estimated @ 100 MHz).
+* **Safety Gate**: Low-confidence predictions (`< 0.98`) or high-risk voltage keywords (`VDD`/`VDDQ`/`VPP`/`VCCSA`/`VSOC`/`Voltage`) trigger Fail-Closed confirmation.
 
-### 2. Tile Synthesis Tradeoff (`Yosys xc7`)
+### 2. Commercial EDA Sign-Off: Stage 5 r2 Minimal Bring-Up SoC (`Quartus Prime Lite 25.1std.0`)
+Target device: **Intel Cyclone V SoC `5CSEBA6U23I7`** (41,910 ALMs, 112 DSPs, 553 M10K; 50 MHz SDC constraint, `VIRTUAL_PIN` pre-board sign-off):
 
-| Primitive | `khasis_mac8x8_tile` (DSP) | % Zynq-7010 | % Zynq-7020 | `khasis_mac8x8_tile_nodsp` (Zero-DSP) | % Zynq-7010 | % Zynq-7020 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `DSP48E1` | **64** | 80.0% | 29.1% | **0** | 0.0% | 0.0% |
-| `LUT` (LUT1–6) | **8,693** | 49.4% | 16.3% | **20,227** | 114.9% | **38.0%** |
-| `FDCE` (FF) | 385 | 1.1% | 0.4% | 385 | 1.1% | 0.4% |
-| Model INT4 BRAM | 64.92 KB | ~25% | ~10.6% | 64.92 KB | ~25% | ~10.6% |
+| Metric | `khasis_mini_top` (Stage 5 r2) | Notes |
+| :--- | :--- | :--- |
+| **Resource Utilization** | **2,632 ALMs (6%)**, 3,329 FFs, 64 DSPs (57%), 0 M10K | Integrates `mac8x8_tile` + `xy_credit_router` + `0xAA55` v0.1 bridge + reset sync / RX slice / TX watchdog |
+| **Dual-Corner STA (50 MHz)** | Slow **`65.39 MHz`** (`+4.707 ns`), Fast **`132.89 MHz`** (`+12.475 ns`) | **0 Setup / 0 Hold violations** across both corners |
+| **Physical Operand Isolation** | **320 / 320** (`64 act_iso` + `256 wgt_iso`) survived post-fit | Verified in post-fit netlist & timing paths |
+| **NoC Regression (2×2 Mesh)** | 64 multi-hop packets, 129 hops, 104 credit stalls | **0 drops, 0 duplicates, 0 overflows, 0 deadlocks** |
+| **Full-Top `quartus_pow` (50 MHz, High Conf.)** | `idle_sleep` **`28.44 mW`** vs `active_dense` **`30.22 mW`** (`-1.78 mW` / `-5.89%`) | Honest disclosure: device **Core Static = 412.42–412.44 mW (91.5%–91.9%)**; 50% sparse input did not lower full-top dynamic (`+0.06 mW`) |
 
-### 3. Hardware Microarchitecture & Host Runtime Summary
-Full audited tables are included in:
-- [`benchmarks/khasis_vision_summary.md`](benchmarks/khasis_vision_summary.md)
-- [`benchmarks/hardware_summary.md`](benchmarks/hardware_summary.md)
-- [`benchmarks/software_summary.md`](benchmarks/software_summary.md)
-- [`docs/PROTOCOL_V0_1.md`](docs/PROTOCOL_V0_1.md)
-- [`docs/TRACE_SCHEMA.md`](docs/TRACE_SCHEMA.md)
+### 3. Cross-Platform `Batch=1` Counter-Baseline (Same `132,957`-Param Network)
+Measured on an x86-64 desktop host (`Intel Core i5-13600KF` + `NVIDIA GeForce RTX 5060 Ti 8GB` stock BIOS clocks, `PyTorch 2.14.1+cu132`, `onnxruntime 1.32.0`):
+
+| Platform & Runtime | Workload | Latency (Mean / P99 / Max) | Power Metric (Strictly Non-Interchangeable) | Key Takeaway |
+| :--- | :--- | :--- | :--- | :--- |
+| **RTX 5060 Ti 8GB** (Stock, `FP32` CUDA Graph) | 60 FPS 1-stream E2E (`120 KB` H2D) | `0.227 ms` / `0.242 ms` (burst) | **`11.488 W`** NVML whole-board (`10.362 W` P3 idle; `R²=0.9996`) | Only **`0.0073%`** of `16.1 TFLOPS` FP32 peak (`0.1176%` even at 16 streams / 960 FPS); `191.47 mJ/frame` |
+| **i5-13600KF** (1 P-Core, `FP32` ORT 1.32.0) | 60 FPS 1-stream | `0.275 ms` burst / `0.559 ms` P99 / `0.712 ms` max | `~3.76 W` RAPL CPU Package in quiet window (desktop noise `valid=False`) | Matches GPU latency at ~3× lower package power, but lacks BIOS/OS-blind visibility |
+| **i5-13600KF** (1 E-Core `FP32` / 1 P-Core dyn. `INT8`) | 60 FPS 1-stream | Max tail **`14.23 ms`** / **`18.15 ms`** | Desktop background drift (`valid=False`) | General-purpose OS scheduling spikes exceed the `16.67 ms` 60 FPS frame budget |
+
+### 4. Audited Benchmark & Specification Index
+- [`benchmarks/khasis_vision_summary.md`](benchmarks/khasis_vision_summary.md) — QAT progression, 33/33-layer 0-LSB sign-off, Yosys `xc7` DSP vs. Zero-DSP tradeoff
+- [`benchmarks/hardware_summary.md`](benchmarks/hardware_summary.md) — L0 Yosys IP table + Quartus 25.1 Lite Stage 5 r2 STA & full-top `quartus_pow` breakdown
+- [`benchmarks/platform_baseline_summary.md`](benchmarks/platform_baseline_summary.md) — RTX 5060 Ti & i5-13600KF cross-platform `Batch=1` baselines & power-scope boundaries
+- [`benchmarks/software_summary.md`](benchmarks/software_summary.md) — Host runtime & memory benchmarks
+- [`docs/PROTOCOL_V0_1.md`](docs/PROTOCOL_V0_1.md) — Transport-agnostic `v0.1` binary bridge protocol
+- [`docs/SCREEN_DOM_SCHEMA_V0_5.md`](docs/SCREEN_DOM_SCHEMA_V0_5.md) — Pure-text `Screen DOM` v0.5 schema, 4 MCP tools & mock 1080p token-reduction benchmark
+- [`docs/TRACE_SCHEMA.md`](docs/TRACE_SCHEMA.md) — Cross-region routing trace schema
 
 ---
 
 ## Honest Measurement Scope & Disclaimers
 
-1. **FPGA vs. ASIC Energy**: FPGA on-chip BRAM is standard 6T SRAM with programmable routing overhead (~80–90% of absolute FPGA power). Therefore, FPGA measurements are strictly for **same-board controlled relative trade-offs** (gating on/off, tile granularity, on-chip vs. off-chip traffic); ASIC-level absolute power estimates are modeled separately via process energy tables (28nm/7nm).
-2. **Board-Level Watts**: Real physical board power (PS + PL + DDR3 + leakage) and Vivado post-P&R `Fmax`/SAIF numbers will be published after physical bring-up on lab boards.
-3. **Core IP Status**: Core NoC routing RTL, scheduling optimizations, and unreleased Chiplet fabric designs are intentionally omitted from this early preview.
+1. **No Apples-to-Oranges Power Mixing**: NVML whole-board GPU power (includes GDDR7, VRM, PCIe, display idle), Intel RAPL CPU Package power (excludes DRAM/VRM), and Quartus post-fit FPGA core power (`VIRTUAL_PIN`, dominated by ~412 mW device static leakage) measure **different physical boundaries** and must never be directly equated.
+2. **Board-Level Watts Pending Bring-Up**: Real physical board power (PS + PL + DDR3 + regulator losses) and physical-pin post-P&R `Fmax` will be published after physical bring-up on lab FPGA hardware.
+3. **Core IP Status**: Core NoC routing RTL, scheduling optimizations, and unreleased Chiplet fabric designs are intentionally omitted from this public preview.
 
 ---
 
@@ -67,7 +79,13 @@ Full audited tables are included in:
 
 **`Khasis`（卡西斯）** 是一个面向 `Batch=1` 稀疏事件流、超低功耗常驻与端侧 AI Agent 的**标准数字 CMOS 近存/存算融合（PNM / Digital CIM）硬件架构**（全程兼容 `iverilog`/`yosys`/Vivado/Quartus，避开模拟存算工艺与噪声瓶颈）。
 
-本仓库为 **`v0.1-preview` 分层开源预览版**，用于固定早期公开时间戳并开放协议规范、路由 Trace Schema 与已验证实测基准表；核心路由 RTL 源码与后续多芯粒（Chiplet）扩展细节暂留私有，将于技术报告 / v1.0 阶段陆续公开。
+本次 **`v0.2-preview`（2027-01-02）** 同步刷新了以下已核验实测资产：
+1. **`Khasis-Vision` 33/33 层整网 0-LSB 签核**：243,883 元素端到端乒乓串联 0 误差，去填充零跳过率 `60.92%`；
+2. **商业 EDA（Quartus 25.1 Lite · Cyclone V SoC）Stage 5 r2 签核**：最小可上板顶层 `khasis_mini_top` 仅占 `2,632 ALMs (6%)`，Slow `65.39 MHz` / Fast `132.89 MHz` 双角 0 违例，320 路操作数隔离后拟合全存活，并附完整四场景 `quartus_pow` 功耗拆解与静态底噪诚实声明；
+3. **RTX 5060 Ti 8GB（`0.0073%` 利用率 / `11.488 W`）& i5-13600KF 同模型对照组**：明确区分板级/封装级/片上核心功耗边界；
+4. **`Screen DOM` v0.5 纯文本 MCP 规范预览**：以纯文本 UI 骨架与增量 Diff 替代连续截屏上传。
+
+核心路由 RTL 源码与后续多芯粒（Chiplet）扩展细节暂留私有，将于技术报告 / v1.0 阶段陆续公开。
 
 ---
 
